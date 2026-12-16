@@ -113,6 +113,7 @@ ARG GROUP_ID
 RUN addgroup --gid $GROUP_ID petalinux
 RUN adduser --disabled-password --gecos '' --uid $USER_ID --gid $GROUP_ID petalinux && \
   usermod -aG sudo petalinux && \
+  truncate -s 0 /var/log/lastlog /var/log/faillog && \
   echo "petalinux ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
 # Install the repo tool to handle git submodules (meta layers) comfortably.
@@ -194,8 +195,15 @@ ENV SHELL /bin/bash
 
 # Source settings at login
 USER root
-RUN echo "/usr/sbin/in.tftpd --foreground --listen --address [::]:69 --secure /tftpboot" >> /etc/profile && \
-  echo ". /opt/Xilinx/petalinux/settings.sh" >> /etc/profile && \
+RUN curl -fsSL https://starship.rs/install.sh -o /tmp/starship-install.sh && \
+  sh /tmp/starship-install.sh --yes --bin-dir /usr/local/bin && \
+  rm /tmp/starship-install.sh && \
+  printf '\neval "$(starship init bash)"\n' >> /home/petalinux/.bashrc
+
+RUN PETALINUX_SETTINGS=$(find /opt/Xilinx /home/petalinux -type f -name settings.sh -print -quit) && \
+  if [ -z "$PETALINUX_SETTINGS" ]; then echo "PetaLinux settings.sh not found after installation" >&2; exit 1; fi && \
+  printf '. "%s"\n' "$PETALINUX_SETTINGS" >> /etc/profile && \
+  echo "/usr/sbin/in.tftpd --foreground --listen --address [::]:69 --secure /tftpboot" >> /etc/profile && \
   if [ "$VIVADO_INSTALLER" ] ; then \
   echo ". /tools/Xilinx/Vivado/${PETA_VERSION}/settings64.sh" >> /etc/profile ; \
   fi && \
