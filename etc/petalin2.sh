@@ -4,7 +4,12 @@
 #
 # Run from a PetaLinux project directory
 
-latest=$(docker image list | grep ^docker_petalinux2 | awk '{ print $2 }' | sort | tail -1)
+latest=$(docker image ls --filter 'reference=docker_petalinux2:*' --format '{{.Tag}}' |
+    awk '$0 != "<none>" && NF' | sort -V | tail -n 1)
+if [ -z "$latest" ]; then
+    echo "No local docker_petalinux2 image found. Build it with ./docker_build.sh <VERSION>." >&2
+    exit 1
+fi
 echo "Starting petalinux2:$latest"
 mkdir -p "$PWD"/tftpboot
 
@@ -31,8 +36,8 @@ fi
 IFS=" " read -r -a OVERRIDE_ENTRYPOINT <<< "$OVERRIDE_ENTRYPOINT_AUX"
 IFS=" " read -r -a SET_DOCKER_COMMAND <<< "$SET_DOCKER_COMMAND_AUX"
 
-#docker run -ti "${SET_X_SERVER[@]}" "${SET_MIRROR_PATH[@]}" -v "$PWD":"$PWD":z -v "$PWD/tftpboot":/tftpboot:z -w "$PWD" --rm -u petalinux "${OVERRIDE_ENTRYPOINT[@]}" docker_petalinux2:"${latest}" "${SET_DOCKER_COMMAND[@]}"
-docker run -ti "${SET_X_SERVER[@]}" "${SET_MIRROR_PATH[@]}" -v "$PWD":/home/petalinux/project:z -v "$PWD/tftpboot":/tftpboot:z --rm -u petalinux "${OVERRIDE_ENTRYPOINT[@]}" docker_petalinux2:"${latest}" "${SET_DOCKER_COMMAND[@]}"
+docker run -ti "${SET_X_SERVER[@]}" "${SET_MIRROR_PATH[@]}" -v "$PWD":"$PWD":z -v "$PWD/tftpboot":/tftpboot:z -w "$PWD" --rm -u petalinux "${OVERRIDE_ENTRYPOINT[@]}" docker_petalinux2:"${latest}" "${SET_DOCKER_COMMAND[@]}"
+# docker run -ti "${SET_X_SERVER[@]}" "${SET_MIRROR_PATH[@]}" -v "$PWD":/home/petalinux/project:z -v "$PWD/tftpboot":/tftpboot:z --rm -u petalinux "${OVERRIDE_ENTRYPOINT[@]}" docker_petalinux2:"${latest}" "${SET_DOCKER_COMMAND[@]}"
 
 if [ "$OVERRIDE_ENTRYPOINT_AUX" ]
     then
