@@ -93,7 +93,8 @@ petalinux project directory. It basically is a shortcut to:
     docker run -ti -v "$PWD":"$PWD" -w "$PWD" --rm -u petalinux docker_petalinux2:<latest version> $@
 
 When run without arguments, a shell will spawn, _with PetaLinux `settings.sh`
-already sourced_, so you can directly execute `petalinux-*` commands.
+already sourced_ and the colored Starship prompt enabled, so you can directly
+execute `petalinux-*` commands.
 
     user@host:/path/to/petalinux_project$ /path/to/petalin2.sh
     petalinux2@host:/path/to/petalinux_project$ petalinux-build
